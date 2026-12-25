@@ -16,8 +16,8 @@ from pull-to-refresh and from [[background-refresh]]. Entry point: `AppEnvironme
 2. **Insert**: ID = `"<sourceID>|<guid>"`; existing event IDs update in place, including time, location, Free Food and explicit cancellations. A changed time or place, or a cancellation, of a bookmarked event is reported for a notification unless the event is over. Changes invalidate stale summaries and translations while preserving bookmarks and read state. Other duplicates are skipped. Items from a source that has never succeeded
    before (`AppSettings.knownSourceIDs`) are inserted with `notified = true`, so a new source's backlog doesn't spam.
 3. **Prune**: preserve bookmarks. Remove unsaved non-events older than 60 days (by `firstSeen`); events that ended over a day ago. A story its feed still lists is kept, and a source that failed this time is skipped; otherwise the next refresh would insert the story again as new. Turning a source off also drops it from `knownSourceIDs`, so turning it back on doesn't notify for a backlog.
-4. **fillMissingDates**: up to 40 `dateIsEstimated && !enriched` items get their article pages fetched **in parallel,
-   with no AI**, for real dates, descriptions and body text. Without this, scraped stories all read "now" and
+4. **fillFromPages**: up to 40 stories that aren't enriched and lack a date or a photo ([[story-images]]) get their article pages fetched **in parallel,
+   with no AI**, for real dates, photos, descriptions and body text. Without this, scraped stories all read "now" and
    crowd the top of the list.
 5. **Enrich + summarize**: newest-first, `limit` non-event items without an AI summary (fewer than 2 attempts).
    Fetch the page if the text is thin, then call [[summarizer]]. If AI is unavailable, only enrich.

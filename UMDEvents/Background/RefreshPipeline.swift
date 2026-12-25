@@ -25,7 +25,7 @@ actor RefreshPipeline {
         if notifyAlerts { await Notifier.postAlerts(result.newAlerts) }
         if notifySavedChanges { await Notifier.postChanges(result.savedChanges) }
 
-        await fillMissingDates()
+        await fillFromPages()
 
         report.summarizedCount = await enrichAndSummarize(limit: summarizeLimit)
         await notify(categories: notifyCategories)
@@ -129,10 +129,17 @@ actor RefreshPipeline {
         return summarized
     }
 
-    /// Scraped listings have no dates, so fetch those article pages right away (in parallel,
-    /// no AI involved) to get real publish dates, descriptions and body text.
-    private func fillMissingDates() async {
-        var descriptor = FetchDescriptor<Article>(predicate: #Predicate { $0.dateIsEstimated && !$0.enriched })
+    /// Scraped listings have no dates and some feeds leave out photos, so fetch those article pages right
+    /// away (in parallel, no AI involved) to get real publish dates, photos, descriptions and body text.
+    private func fillFromPages() async {
+        let eventsRaw = FeedCategory.events.rawValue
+        let alertsID = CampusFeeds.alertsID
+        var descriptor = FetchDescriptor<Article>(
+            predicate: #Predicate {
+                !$0.enriched && ($0.dateIsEstimated || $0.imageURL == nil)
+                    && $0.categoryRaw != eventsRaw && $0.sourceID != alertsID
+            },
+            sortBy: [SortDescriptor(\.published, order: .reverse)])
         descriptor.fetchLimit = 40
         guard let articles = try? modelContext.fetch(descriptor), !articles.isEmpty else { return }
 

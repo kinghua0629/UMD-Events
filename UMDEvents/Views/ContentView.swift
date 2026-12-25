@@ -116,19 +116,24 @@ struct ContentView: View {
                 .navigationDestination(for: String.self) { id in
                     ArticleDetailView(articleID: id)
                 }
+                .navigationDestination(for: CampusMapRoute.self) { CampusMapView(route: $0) }
         }
     }
 
     private var more: some View {
         NavigationStack(path: pathBinding(.more)) {
-            List(AppTab.moreCategories) { category in
-                NavigationLink(value: category) {
-                    Label { Text(category.title) } icon: { Image(systemName: category.symbol) }
+            List {
+                ForEach(AppTab.moreCategories) { category in
+                    NavigationLink(value: category) {
+                        Label { Text(category.title) } icon: { Image(systemName: category.symbol) }
+                    }
                 }
+                NavigationLink(value: CampusMapRoute()) { Label("Campus Map", systemImage: "map") }
             }
             .navigationTitle("More")
             .toolbar { settingsButton }
             .navigationDestination(for: FeedCategory.self) { list(.category($0)) }
+            .navigationDestination(for: CampusMapRoute.self) { CampusMapView(route: $0) }
             .navigationDestination(for: String.self) { id in
                 ArticleDetailView(articleID: id)
             }

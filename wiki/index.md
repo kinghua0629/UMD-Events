@@ -21,6 +21,8 @@ Format: `[[page]]` — one-line summary.
 ## Components
 - [[event-planning]] — bookmarks, reminders, schedule matching, calendar drafts and widgets
 - [[class-schedule]] — section lookup on umd.io, term dates, busy time
+- [[campus-map]] — building data, codes, matching event locations and classes
+- [[story-images]] — where photos come from, sizes, caching
 - [[refresh-pipeline]] — fetch → insert → prune → fill dates → summarize → notify
 - [[summarizer]] — Foundation Models, @Generable summary, language and fallback rules
 - [[translation]] — on-device Translate button for non-English systems
@@ -64,3 +66,5 @@ Format: `[[page]]` — one-line summary.
 - `raw/2026-12-25-saved-event-alerts-request.md` — go-ahead for the longer event window and saved-event alerts
 - `raw/2026-12-25-widget-test-request.md` — request to test the widget
 - `raw/2026-12-25-schedule-games-alerts-request.md` — go-ahead for class schedule, games and alerts, with probes
+- `raw/2026-12-25-feed-images.md` — first request for pictures
+- `raw/2026-12-25-images-map-request.md` — story images and campus map, with building data probes

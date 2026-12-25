@@ -11,7 +11,7 @@ Context: [[overview]].
 ## Data / parsing
 - **`HTMLText.plain` early return** skipped whitespace normalization for tag-free text (ICS descriptions kept trailing
   spaces). Fixed: always normalize. ([[feed-parsing]])
-- **Events starved `fillMissingDates`**: events have no `published`, so they were flagged `dateIsEstimated` and filled
+- **Events starved `fillMissingDates`** (now `fillFromPages`): events have no `published`, so they were flagged `dateIsEstimated` and filled
   the 40-item batch. Fixed: estimated only when there's no `eventStart` either. ([[refresh-pipeline]])
 - **Undated scraped stories all showed "now"** and sorted on top. Fixed by fetching their pages immediately, and
   hiding the date while it's still estimated.

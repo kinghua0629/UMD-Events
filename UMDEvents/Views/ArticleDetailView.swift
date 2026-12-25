@@ -30,6 +30,9 @@ struct ArticleDetailView: View {
         let translated = article.hasTranslation(for: TranslationSupport.targetKey) && showTranslation
         return ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                if let url = article.imageURL {
+                    StoryImage(url: url, style: .full)
+                }
                 VStack(alignment: .leading, spacing: 8) {
                     Text(article.sourceName.uppercased())
                         .font(.caption.weight(.semibold))
@@ -194,7 +197,11 @@ private struct EventInfo: View {
         VStack(alignment: .leading, spacing: 8) {
             Label(time, systemImage: "calendar")
             if let location = article.location {
-                if let url = EventPlanning.mapURL(location: location) {
+                if let building = CampusBuilding.matching(location: location) {
+                    NavigationLink(value: CampusMapRoute(buildingID: building.id)) {
+                        Label(location, systemImage: "map")
+                    }
+                } else if let url = EventPlanning.mapURL(location: location) {
                     Link(destination: url) { Label(location, systemImage: "map") }
                 } else {
                     Label(location, systemImage: "mappin.and.ellipse")
