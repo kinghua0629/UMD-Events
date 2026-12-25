@@ -50,3 +50,21 @@ Removed custom navigation and ZStack switching at the user’s request. Restored
 ## [2026-11-02] change | Reconcile wiki for GitHub publication
 
 Rewrote [[bottom-tab-navigation]] around the final native TabView decision; updated [[overview]], [[localization]] and [[testing-and-debugging]] for welcome/preferences, search/filter behavior, test coverage and remaining visual checks.
+
+## [2026-12-25] change | Campus event planning
+Added [[event-planning]], Free Food and schedule filters, calendar drafts, bookmarks, map links, same-ID updates and a public-feed widget. Added 11 tests and documented device verification.
+
+## [2026-12-25] query | What to improve or add next
+Reviewed the working tree against live feeds and the simulator. Filed bugs and ideas as [[improvement-backlog]]; updated test status in [[overview]] and [[testing-and-debugging]].
+
+## [2026-12-25] change | Fix the seven reviewed bugs
+Pruning, retries, listing dates, all-day conflicts, disabled sources, mixed-list order and the double navigation bar. Added 9 regression tests; checked the 60-day case, More navigation and disabled sources in a simulator. See [[improvement-backlog]].
+
+## [2026-12-25] change | Longer event window and saved-event alerts
+Events now cover 60 days. Bookmarked events get a reminder and organizer-change notifications. Added 5 tests and saw a reminder arrive in the simulator; change notifications are covered by tests only. See [[event-planning]], [[notifications]], [[terplink-events]].
+
+## [2026-12-25] change | Test the widget and show dates for later events
+Checked small and medium widgets in the simulator. Events beyond 6 days now show the date instead of the weekday. See [[event-planning]] and [[testing-and-debugging]].
+
+## [2026-12-25] change | Class schedule, home games and UMD Alerts
+Added section lookup with official term dates, home games as events, and safety alerts with their own notifications. Fixed date-only events showing as midnight. 9 new tests. Checked in the simulator with live data: section search, a real class conflict, 32 games, 10 alerts, no backlog notifications. Alert notifications are covered by tests only. See [[class-schedule]], [[terps-home-games]], [[umd-alerts]].

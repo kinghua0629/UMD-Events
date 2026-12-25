@@ -13,23 +13,17 @@ struct RefreshReport: Sendable {
 @ModelActor
 actor RefreshPipeline {
     func refresh(sources: [FeedSource], knownSourceIDs: Set<String>,
-                 notifyCategories: Set<FeedCategory>, summarizeLimit: Int) async -> RefreshReport {
-        let fetched = await FeedFetcher().fetchAll(sources)
+                 notifyCategories: Set<FeedCategory>, notifySavedChanges: Bool = true,
+                 notifyAlerts: Bool = true, summarizeLimit: Int) async -> RefreshReport {
+        let stored = (try? modelContext.fetch(FetchDescriptor<Article>())) ?? []
+        let tracked = Set(stored.filter { $0.eventStart != nil }.map(\.id))
+        let fetched = await FeedFetcher().fetchAll(sources, trackedIDs: tracked)
         var report = RefreshReport(succeededSourceIDs: fetched.succeededSourceIDs, failures: fetched.failures)
-
-        let sourcesByID = Dictionary(sources.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        var seen = Set(((try? modelContext.fetch(FetchDescriptor<Article>())) ?? []).map(\.id))
-        let now = Date()
-        for item in fetched.items {
-            guard let source = sourcesByID[item.sourceID], seen.insert(item.articleID).inserted else { continue }
-            let article = Article(item: item, source: source, now: now)
-            // The first time a source is fetched, don't notify for its whole backlog.
-            article.notified = !knownSourceIDs.contains(source.id)
-            modelContext.insert(article)
-            report.newCount += 1
-        }
-        prune(now: now)
-        try? modelContext.save()
+        let result = store(fetched, sources: sources, knownSourceIDs: knownSourceIDs)
+        report.newCount = result.newCount
+        // Before the slow steps: background time may run out.
+        if notifyAlerts { await Notifier.postAlerts(result.newAlerts) }
+        if notifySavedChanges { await Notifier.postChanges(result.savedChanges) }
 
         await fillMissingDates()
 
@@ -40,19 +34,72 @@ actor RefreshPipeline {
 
     // MARK: - Steps
 
+    struct StoreResult: Sendable {
+        var newCount = 0
+        /// Bookmarked events that were moved or cancelled.
+        var savedChanges: [NotificationItem] = []
+        /// Safety alerts from the last day. They get their own notification instead of joining the digest.
+        var newAlerts: [NotificationItem] = []
+    }
+
+    /// Inserts new items, updates known ones and prunes.
+    func store(_ fetched: FetchResult, sources: [FeedSource], knownSourceIDs: Set<String>, now: Date = .now) -> StoreResult {
+        let stored = (try? modelContext.fetch(FetchDescriptor<Article>())) ?? []
+        var result = StoreResult()
+        let sourcesByID = Dictionary(sources.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var byID = Dictionary(uniqueKeysWithValues: stored.map { ($0.id, $0) })
+        for item in fetched.items {
+            guard let source = sourcesByID[item.sourceID] else { continue }
+            if let existing = byID[item.articleID] {
+                if let image = item.imageURL, existing.imageURL != image { existing.imageURL = image }
+                if let change = existing.updateEvent(from: item), existing.isSaved, let start = existing.eventStart,
+                   EventPlanning.end(start: start, end: existing.eventEnd) > now {
+                    result.savedChanges.append(NotificationItem(
+                        id: existing.id, title: existing.title, body: existing.eventDetails,
+                        source: change == .cancelled
+                            ? String(localized: "Event Cancelled") : String(localized: "Event Updated")))
+                }
+                existing.applyListingDate(item.published, now: now)
+                continue
+            }
+            guard !item.isCancelled else { continue }
+            let article = Article(item: item, source: source, now: now)
+            // The first time a source is fetched, don't notify for its whole backlog.
+            article.notified = !knownSourceIDs.contains(source.id)
+            if article.isSafetyAlert {
+                if !article.notified, now.timeIntervalSince(article.published) < 86_400 {
+                    result.newAlerts.append(NotificationItem(
+                        id: article.id, title: article.title, body: article.rawSummary, source: article.sourceName))
+                }
+                article.notified = true
+            }
+            byID[item.articleID] = article
+            modelContext.insert(article)
+            result.newCount += 1
+        }
+        // Deleting a story its feed still lists would bring it back as new on the next refresh.
+        // A source that failed this time can't tell us what it lists, so leave its stories alone.
+        prune(now: now, listed: Set(fetched.items.map(\.articleID)),
+              unknownSourceIDs: Set(sourcesByID.keys).subtracting(fetched.succeededSourceIDs))
+        try? modelContext.save()
+        return result
+    }
+
     private func enrichAndSummarize(limit: Int) async -> Int {
         guard limit > 0 else { return 0 }
         let eventsRaw = FeedCategory.events.rawValue
+        let alertsID = CampusFeeds.alertsID
         let aiAvailable = Summarizer.isAvailable
 
         var descriptor: FetchDescriptor<Article>
         if aiAvailable {
             descriptor = FetchDescriptor(
-                predicate: #Predicate { $0.aiSummary == nil && $0.summaryAttempts < 2 && $0.categoryRaw != eventsRaw },
+                predicate: #Predicate { $0.aiSummary == nil && $0.summaryAttempts < 2 && $0.categoryRaw != eventsRaw
+                    && $0.sourceID != alertsID },
                 sortBy: [SortDescriptor(\.published, order: .reverse)])
         } else {
             descriptor = FetchDescriptor(
-                predicate: #Predicate { !$0.enriched && $0.categoryRaw != eventsRaw },
+                predicate: #Predicate { !$0.enriched && $0.categoryRaw != eventsRaw && $0.sourceID != alertsID },
                 sortBy: [SortDescriptor(\.published, order: .reverse)])
         }
         descriptor.fetchLimit = limit
@@ -62,17 +109,17 @@ actor RefreshPipeline {
         for article in articles {
             if Task.isCancelled { break }
             if !article.enriched {
-                article.enriched = true
-                if article.needsPageFetch, let url = article.link,
-                   let page = try? await ArticleTextExtractor.fetch(url) {
-                    article.apply(page: page)
-                }
+                await article.enrich()
+                // Offline or interrupted: a summary of the teaser alone would become permanent.
+                guard article.enriched else { continue }
             }
             if aiAvailable, !Task.isCancelled {
                 do {
                     let summary = try await Summarizer.shared.summarize(title: article.title, text: article.textForSummary)
                     article.apply(summary: summary, language: Summarizer.outputLocale.identifier)
                     summarized += 1
+                } catch where Summarizer.isTemporary(error) || Task.isCancelled {
+                    break
                 } catch {
                     article.summaryAttempts += 1
                 }
@@ -90,17 +137,16 @@ actor RefreshPipeline {
         guard let articles = try? modelContext.fetch(descriptor), !articles.isEmpty else { return }
 
         let targets = articles.compactMap { a in a.link.map { (a.id, $0) } }
-        let pages = await withTaskGroup(of: (String, ArticlePage?).self) { group in
+        let pages = await withTaskGroup(of: (String, ArticlePageResult).self) { group in
             for (id, url) in targets {
-                group.addTask { (id, try? await ArticleTextExtractor.fetch(url)) }
+                group.addTask { (id, await ArticleTextExtractor.load(url)) }
             }
-            var result: [String: ArticlePage] = [:]
-            for await (id, page) in group { if let page { result[id] = page } }
+            var result: [String: ArticlePageResult] = [:]
+            for await (id, page) in group { result[id] = page }
             return result
         }
         for article in articles {
-            article.enriched = true
-            if let page = pages[article.id] { article.apply(page: page) }
+            article.finishEnrichment(pages[article.id] ?? .unavailable)
         }
         try? modelContext.save()
     }
@@ -115,7 +161,7 @@ actor RefreshPipeline {
         let now = Date()
         var items: [NotificationItem] = []
         for article in pending {
-            guard categories.contains(article.category) else {
+            guard !article.isCancelled, categories.contains(article.category) else {
                 article.notified = true
                 continue
             }
@@ -131,15 +177,18 @@ actor RefreshPipeline {
         await Notifier.post(items)
     }
 
-    private func prune(now: Date) {
+    private func prune(now: Date, listed: Set<String>, unknownSourceIDs: Set<String>) {
         let eventsRaw = FeedCategory.events.rawValue
         let cutoff = now.addingTimeInterval(-60 * 86_400)
-        try? modelContext.delete(model: Article.self,
-                                 where: #Predicate { $0.categoryRaw != eventsRaw && $0.firstSeen < cutoff })
+        let old = (try? modelContext.fetch(FetchDescriptor<Article>(
+            predicate: #Predicate { !$0.isSaved && $0.categoryRaw != eventsRaw && $0.firstSeen < cutoff }))) ?? []
+        for article in old where !listed.contains(article.id) && !unknownSourceIDs.contains(article.sourceID) {
+            modelContext.delete(article)
+        }
 
         let eventCutoff = now.addingTimeInterval(-86_400)
         let events = (try? modelContext.fetch(FetchDescriptor<Article>(predicate: #Predicate { $0.categoryRaw == eventsRaw }))) ?? []
-        for event in events where (event.eventEnd ?? event.eventStart ?? now) < eventCutoff {
+        for event in events where !event.isSaved && (event.eventEnd ?? event.eventStart ?? now) < eventCutoff {
             modelContext.delete(event)
         }
     }

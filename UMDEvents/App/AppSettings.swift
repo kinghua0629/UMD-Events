@@ -11,6 +11,10 @@ final class AppSettings {
         static let notify = "notifyCategories"
         static let interval = "refreshInterval"
         static let known = "knownSourceIDs"
+        static let reminder = "eventReminderLead"
+        static let changes = "notifySavedChanges"
+        static let alerts = "notifySafetyAlerts"
+        static let classes = "classSections"
     }
 
     var hasCompletedWelcome: Bool {
@@ -39,6 +43,25 @@ final class AppSettings {
         didSet { defaults.set(refreshInterval, forKey: Keys.interval) }
     }
 
+    /// Seconds before a bookmarked event starts; 0 turns reminders off.
+    var eventReminderLead: TimeInterval {
+        didSet { defaults.set(eventReminderLead, forKey: Keys.reminder) }
+    }
+
+    /// Notify when a bookmarked event is moved or cancelled.
+    var notifySavedChanges: Bool {
+        didSet { defaults.set(notifySavedChanges, forKey: Keys.changes) }
+    }
+
+    var notifySafetyAlerts: Bool {
+        didSet { defaults.set(notifySafetyAlerts, forKey: Keys.alerts) }
+    }
+
+    /// The user's class sections. Kept on the device.
+    var classes: [ClassSection] {
+        didSet { defaults.set(try? JSONEncoder().encode(classes), forKey: Keys.classes) }
+    }
+
     /// Sources fetched successfully at least once (their backlog is never notified).
     var knownSourceIDs: Set<String> {
         didSet { defaults.set(Array(knownSourceIDs), forKey: Keys.known) }
@@ -56,15 +79,33 @@ final class AppSettings {
             .map { Set($0.compactMap(FeedCategory.init(rawValue:))) } ?? [.news, .sports, .department]
         let interval = defaults.double(forKey: Keys.interval)
         refreshInterval = interval > 0 ? interval : 3600
+        eventReminderLead = defaults.object(forKey: Keys.reminder) == nil ? 1800 : defaults.double(forKey: Keys.reminder)
+        notifySavedChanges = defaults.object(forKey: Keys.changes) == nil || defaults.bool(forKey: Keys.changes)
+        notifySafetyAlerts = defaults.object(forKey: Keys.alerts) == nil || defaults.bool(forKey: Keys.alerts)
+        classes = defaults.data(forKey: Keys.classes)
+            .flatMap { try? JSONDecoder().decode([ClassSection].self, from: $0) } ?? []
         knownSourceIDs = Set(defaults.stringArray(forKey: Keys.known) ?? [])
     }
 
     var allSources: [FeedSource] { DefaultSources.all + customSources }
     var enabledSources: [FeedSource] { allSources.filter { !disabledSourceIDs.contains($0.id) } }
 
-    func isEnabled(_ source: FeedSource) -> Bool { !disabledSourceIDs.contains(source.id) }
+    func isEnabled(_ source: FeedSource) -> Bool { isEnabled(id: source.id) }
+    func isEnabled(id: String) -> Bool { !disabledSourceIDs.contains(id) }
+
+    /// Adds a section, replacing another section of the same course.
+    func addClass(_ section: ClassSection) {
+        classes = (classes.filter { $0.course != section.course || $0.term != section.term } + [section])
+            .sorted { $0.id < $1.id }
+    }
 
     func setEnabled(_ source: FeedSource, _ enabled: Bool) {
-        if enabled { disabledSourceIDs.remove(source.id) } else { disabledSourceIDs.insert(source.id) }
+        if enabled {
+            disabledSourceIDs.remove(source.id)
+        } else {
+            disabledSourceIDs.insert(source.id)
+            // Turning it back on later starts over, without notifying for what was missed.
+            knownSourceIDs.remove(source.id)
+        }
     }
 }

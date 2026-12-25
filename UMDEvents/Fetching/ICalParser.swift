@@ -8,31 +8,53 @@ enum ICalParser {
     /// sorted by start. Long-running "events" that began earlier (e.g. semester-long club
     /// operations) are dropped so they don't crowd the list.
     static func parse(_ text: String, sourceID: String, now: Date = .now,
-                      horizon: TimeInterval = 7 * 86_400, limit: Int = 150) -> [FetchedItem] {
+                      horizon: TimeInterval = EventPlanning.horizon, limit: Int = 600, trackedIDs: Set<String> = []) -> [FetchedItem] {
         var events: [FetchedItem] = []
+        var updates: [FetchedItem] = []
+        var categories: [String] = []
         var props: [String: (value: String, params: [String: String])]?
 
         for line in unfold(text) {
             if line == "BEGIN:VEVENT" {
                 props = [:]
+                categories = []
             } else if line == "END:VEVENT" {
-                if let p = props, let item = makeItem(p, sourceID: sourceID) { events.append(item) }
+                if let p = props {
+                    if p["STATUS"]?.value.uppercased() == "CANCELLED" {
+                        // A cancellation may only contain the UID. Never treat a missing listing as cancelled.
+                        if let uid = p["UID"]?.value ?? p["URL"]?.value {
+                            let item = FetchedItem(sourceID: sourceID, guid: unescape(uid), title: "", summary: "",
+                                                   isCancelled: true)
+                            if trackedIDs.contains(item.articleID) { updates.append(item) }
+                        }
+                    } else if let item = makeItem(p, sourceID: sourceID, categories: categories) {
+                        events.append(item)
+                    }
+                }
                 props = nil
-            } else if props != nil, let (name, params, value) = splitProperty(line), props?[name] == nil {
-                props?[name] = (value, params)
+            } else if props != nil, let (name, params, value) = splitProperty(line) {
+                if name == "CATEGORIES" {
+                    categories += value.components(separatedBy: ",")
+                } else if props?[name] == nil {
+                    props?[name] = (value, params)
+                }
             }
         }
 
-        let earliestStart = now.addingTimeInterval(-12 * 3600)
+        // An all-day event starts at midnight, so today's can be up to a day old.
+        func earliestStart(_ item: FetchedItem) -> Date { now.addingTimeInterval(item.isAllDay ? -25 * 3600 : -12 * 3600) }
         let end = now.addingTimeInterval(horizon)
-        return events
+        let visible = events
             .filter { item in
                 guard let start = item.eventStart else { return false }
-                return (item.eventEnd ?? start) >= now && start >= earliestStart && start <= end
+                return EventPlanning.end(start: start, end: item.eventEnd) > now && start >= earliestStart(item) && start <= end
             }
             .sorted { ($0.eventStart ?? .distantFuture) < ($1.eventStart ?? .distantFuture) }
             .prefix(limit)
-            .map { $0 }
+        // Keep the discovery window bounded, but reconcile known events moved outside it.
+        let included = Set(visible.map(\.articleID))
+        updates += events.filter { trackedIDs.contains($0.articleID) && !included.contains($0.articleID) }
+        return Array(visible) + updates
     }
 
     /// Joins folded lines (continuation lines start with a space or tab).
@@ -97,12 +119,14 @@ enum ICalParser {
         return f.date(from: v)
     }
 
-    private static func makeItem(_ p: [String: (value: String, params: [String: String])], sourceID: String) -> FetchedItem? {
+    private static func makeItem(_ p: [String: (value: String, params: [String: String])], sourceID: String, categories: [String]) -> FetchedItem? {
         guard let summary = p["SUMMARY"].map({ unescape($0.value) }), !summary.isEmpty,
               let startProp = p["DTSTART"], let start = parseDate(startProp.value, params: startProp.params)
         else { return nil }
 
+        let isAllDay = startProp.value.trimmingCharacters(in: .whitespaces).count == 8
         let end = p["DTEND"].flatMap { parseDate($0.value, params: $0.params) }
+            ?? (isAllDay ? start.addingTimeInterval(86_400) : nil)
         let urlString = p["URL"].map { unescape($0.value) }
         let uid = p["UID"].map { unescape($0.value) }
 
@@ -110,19 +134,31 @@ enum ICalParser {
         if let range = description.range(of: "Additional Information can be found at:") {
             description = String(description[..<range.lowerBound])
         }
+        // Some calendars HTML-escape the "&" in links.
+        let link = urlString.flatMap { URL(string: HTMLText.decodeEntities($0)) }
+        let attachment = p["ATTACH"].flatMap { property -> URL? in
+            guard property.params["ENCODING"] == nil,
+                  FeedImage.isImage(property.value, mime: property.params["FMTTYPE"]) else { return nil }
+            return FeedImage.resolve(unescape(property.value), base: link)
+        }
+        let image = FeedImage.resolve(p["IMAGE"].map { unescape($0.value) }, base: link)
+            ?? attachment ?? FeedImage.inline(in: description, base: link)
         description = HTMLText.plain(description)
 
         return FetchedItem(
             sourceID: sourceID,
             guid: uid ?? urlString ?? "\(summary)-\(start.timeIntervalSince1970)",
             title: summary,
-            link: urlString.flatMap(URL.init(string:)),
+            link: link,
             published: nil,
             summary: String(description.prefix(RSSParser.maxSummaryLength)),
             content: description.isEmpty ? nil : description,
             eventStart: start,
             eventEnd: end,
-            location: p["LOCATION"].map { unescape($0.value) }.flatMap { $0.isEmpty ? nil : $0 }
+            location: p["LOCATION"].map { unescape($0.value) }.flatMap { $0.isEmpty ? nil : $0 },
+            hasFreeFood: EventPlanning.hasFreeFood(categories: categories, title: summary, description: description),
+            isAllDay: isAllDay,
+            imageURL: image
         )
     }
 }

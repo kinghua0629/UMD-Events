@@ -4,20 +4,29 @@ import SwiftUI
 struct FeedListView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(AppSettings.self) private var settings
+    @Environment(CalendarAccess.self) private var calendar
     @Query private var articles: [Article]
     private let category: FeedCategory?
     private let globalSearch: Bool
     @State private var searchText = ""
     @State private var filters = FeedFilters()
 
+    @State private var now = Date()
+
     private var visibleArticles: [Article] {
-        articles.filter { article in
-            (globalSearch || category != nil || settings.interests.contains(article.category))
-                && filters.matches(article, searchText: searchText)
+        let matching = articles.filter { article in
+            (globalSearch || filters.savedOnly || category != nil || settings.interests.contains(article.category))
+                && filters.matches(article, searchText: searchText, now: now, schedule: calendar.schedule,
+                                   disabledSourceIDs: settings.disabledSourceIDs)
         }
+        guard category == nil else { return matching }
+        // Mixed lists: what's closest to now first, whether it's a story or an event.
+        return matching.sorted { ($0.distance(from: now), $0.id) < ($1.distance(from: now), $1.id) }
     }
 
-    private var sources: [String] { Array(Set(articles.map(\.sourceName))).sorted() }
+    private var sources: [String] {
+        Array(Set(articles.filter { $0.isSaved || settings.isEnabled(id: $0.sourceID) }.map(\.sourceName))).sorted()
+    }
 
     init(category: FeedCategory?, globalSearch: Bool = false) {
         self.category = category
@@ -37,22 +46,41 @@ struct FeedListView: View {
     }
 
     var body: some View {
+        let visible = visibleArticles
         List {
-            if !Summarizer.isAvailable {
+            if category == .events {
+                eventFilters
+            } else if !Summarizer.isAvailable {
                 Section { AIStatusBanner(status: Summarizer.status) }
             }
-            ForEach(visibleArticles) { article in
+            ForEach(visible) { article in
                 NavigationLink(value: article.id) {
                     ArticleRow(article: article)
+                }
+                .swipeActions(edge: .leading) {
+                    Button(article.isSaved ? "Remove Bookmark" : "Save", systemImage: article.isSaved ? "bookmark.slash" : "bookmark") {
+                        environment.toggleSaved(article)
+                    }
+                    .tint(.indigo)
                 }
             }
         }
         .listStyle(.plain)
+        .task {
+            while !Task.isCancelled {
+                now = .now
+                try? await Task.sleep(for: .seconds(60))
+            }
+        }
+        .onChange(of: calendar.schedule == nil) { _, missing in
+            if missing { filters.fitsSchedule = false }
+        }
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always),
                     prompt: globalSearch ? "Search all content" : "Search this section")
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Menu {
+                    Toggle("Saved Only", systemImage: "bookmark", isOn: $filters.savedOnly)
                     Picker("Source", selection: $filters.source) {
                         Text("All Sources").tag("")
                         ForEach(sources, id: \.self) { Text($0).tag($0) }
@@ -64,6 +92,11 @@ struct FeedListView: View {
                     }
                     Picker("Time Range", selection: $filters.period) {
                         Text("Any Time").tag(FeedFilters.Period.any)
+                        if category == .events || globalSearch {
+                            Text("Today").tag(FeedFilters.Period.today)
+                            Text("Tomorrow").tag(FeedFilters.Period.tomorrow)
+                            Text("This Weekend").tag(FeedFilters.Period.weekend)
+                        }
                         Text("Past 7 Days").tag(FeedFilters.Period.week)
                         Text("Past 30 Days").tag(FeedFilters.Period.month)
                         Text("Upcoming Events").tag(FeedFilters.Period.upcoming)
@@ -82,18 +115,48 @@ struct FeedListView: View {
             }
         }
         .overlay {
-            if visibleArticles.isEmpty {
-                if environment.isRefreshing && articles.isEmpty {
-                    ProgressView("Loading…")
-                } else if !searchText.isEmpty || filters.isActive {
-                    ContentUnavailableView("No Results", systemImage: "magnifyingglass",
-                                           description: Text("Try another keyword or reset the filters."))
-                } else {
-                    ContentUnavailableView("No Stories Yet", systemImage: "newspaper",
-                                           description: Text("Pull down to refresh."))
+            Group {
+                if visible.isEmpty {
+                    if environment.isRefreshing && articles.isEmpty {
+                        ProgressView("Loading…")
+                    } else if !searchText.isEmpty || filters.isActive {
+                        ContentUnavailableView("No Results", systemImage: "magnifyingglass",
+                                               description: Text("Try another keyword or reset the filters."))
+                    } else {
+                        ContentUnavailableView(category == .events ? "No Upcoming Events" : "No Stories Yet",
+                                               systemImage: category == .events ? "calendar" : "newspaper",
+                                               description: Text("Pull down to refresh."))
+                    }
                 }
             }
+            .allowsHitTesting(false)
         }
+    }
+
+    private var eventFilters: some View {
+        ScrollView(.horizontal) {
+            HStack {
+                Toggle("Free Food", systemImage: "fork.knife", isOn: $filters.freeFoodOnly)
+                if calendar.schedule != nil {
+                    Toggle("Fits My Schedule", systemImage: "calendar.badge.checkmark", isOn: $filters.fitsSchedule)
+                } else {
+                    Button("Fits My Schedule", systemImage: "calendar.badge.clock") {
+                        Task {
+                            await calendar.enable()
+                            filters.fitsSchedule = calendar.schedule != nil
+                        }
+                    }
+                    .disabled(calendar.requesting)
+                }
+                Toggle("Saved Only", systemImage: "bookmark", isOn: $filters.savedOnly)
+            }
+            .font(.subheadline.weight(.medium))
+            .toggleStyle(.button)
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+        }
+        .scrollIndicators(.hidden)
+        .listRowSeparator(.hidden)
     }
 }
 
@@ -112,6 +175,7 @@ struct AIStatusBanner: View {
 }
 
 struct ArticleRow: View {
+    @Environment(CalendarAccess.self) private var calendar
     let article: Article
 
     var body: some View {
@@ -124,6 +188,9 @@ struct ArticleRow: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Spacer()
+                if article.isSaved {
+                    Image(systemName: "bookmark.fill").foregroundStyle(.tint).accessibilityLabel("Saved")
+                }
                 if article.hasAISummary {
                     Image(systemName: "sparkles")
                         .font(.caption)
@@ -140,8 +207,19 @@ struct ArticleRow: View {
                 .font(.headline)
                 .lineLimit(3)
             if let start = article.eventStart {
+                if article.isCancelled {
+                    Label("Event Cancelled", systemImage: "calendar.badge.minus").foregroundStyle(.red)
+                } else if article.hasFreeFood {
+                    Label("Free Food", systemImage: "fork.knife").font(.caption.bold()).foregroundStyle(.green)
+                }
+                if !article.isCancelled {
+                    if !article.isAllDay, start <= .now, EventPlanning.end(start: start, end: article.eventEnd) > .now {
+                        Label("In Progress", systemImage: "clock").font(.caption.bold()).foregroundStyle(.tint)
+                    }
+                    ScheduleLabel(status: article.scheduleStatus(in: calendar.schedule)).lineLimit(1)
+                }
                 Label {
-                    Text(start, format: .dateTime.weekday(.abbreviated).month().day().hour().minute())
+                    Text(start, format: article.eventTimeFormat)
                 } icon: {
                     Image(systemName: "calendar")
                 }

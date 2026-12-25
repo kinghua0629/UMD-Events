@@ -34,6 +34,28 @@ enum Notifier {
         await add(content)
     }
 
+    /// Changes to bookmarked events. Each gets its own notification, and a later change replaces an earlier one.
+    static func postChanges(_ items: [NotificationItem]) async {
+        await postEach(items, thread: "umd-saved", prefix: "change|")
+    }
+
+    static func postAlerts(_ items: [NotificationItem]) async {
+        await postEach(items, thread: "umd-alerts", prefix: "alert|")
+    }
+
+    private static func postEach(_ items: [NotificationItem], thread: String, prefix: String) async {
+        for item in items {
+            let content = UNMutableNotificationContent()
+            content.threadIdentifier = thread
+            content.sound = .default
+            content.title = item.title
+            content.subtitle = item.source
+            content.body = String(item.body.prefix(240))
+            content.userInfo = [articleIDKey: item.id]
+            await add(content, identifier: prefix + item.id)
+        }
+    }
+
     static func sendTest() async {
         await requestAuthorization()
         let content = UNMutableNotificationContent()
@@ -43,8 +65,8 @@ enum Notifier {
         await add(content)
     }
 
-    private static func add(_ content: UNNotificationContent) async {
-        let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
+    private static func add(_ content: UNNotificationContent, identifier: String = UUID().uuidString) async {
+        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
         try? await UNUserNotificationCenter.current().add(request)
     }
 }

@@ -2,23 +2,23 @@
 
 ## Project Structure & Module Organization
 
-This repository currently contains no application code, tests, assets, or build configuration. Keep the root focused on project documentation and configuration. When implementation begins, organize source code in `src/`, automated tests in `tests/`, and static resources in `assets/`, unless the chosen framework requires a different layout. Update this guide to describe the actual structure as it develops.
+The iOS app lives in `UMDEvents/`. Keep event planning and calendar services in `UMDEvents/Events/`, SwiftUI views in `UMDEvents/Views/`, widget code in `UMDEventsWidget/` and cross-target types in `Shared/`. Xcode uses synchronized folders. Tests live in `UMDEventsTests/`. Keep the project wiki up to date.
 
 ## Build, Test, and Development Commands
 
-No build, test, or local development commands are configured yet. When adding a toolchain, document its prerequisites, installation steps, and exact commands in `README.md`. Provide consistent entry points for running locally, building distributable output, and executing tests. Do not document commands such as `npm test` until the corresponding configuration exists.
+See `README.md` for Xcode setup, build, archive, test and device provisioning commands. Run `python3 tools/wiki_lint.py` after documentation changes.
 
 ## Coding Style & Naming Conventions
 
-Follow the conventions of the language and framework introduced by the first implementation. Configure a formatter and linter early, and commit their configuration so contributors can reproduce checks locally. Use descriptive names for files, functions, and variables; keep naming and indentation consistent within each module. Avoid adding unrelated formatting changes to functional updates.
+Follow existing Swift conventions. Use `xcrun swift-format format -i <file>` and `xcrun swift-format lint --strict <file>` with the repository configuration for new Swift files. Keep formatting changes scoped. Add Simplified Chinese translations for new user-facing strings in the relevant target.
 
 ## Testing Guidelines
 
-No testing framework or coverage threshold is currently defined. Add automated tests alongside new behavior and regression tests for bug fixes. Use descriptive test names that identify the behavior and expected result. Document the test runner and file naming pattern when selected, and run the relevant checks before submitting changes.
+Use Swift Testing in `UMDEventsTests/*Tests.swift`. Include tests for new behavior and regressions. Run the relevant checks before submitting changes and identify any device-only checks still outstanding.
 
 ## Commit & Pull Request Guidelines
 
-This directory has no Git history from which to infer commit conventions. Use concise, imperative commit subjects, such as `Add event listing view`, and keep commits focused on one change. Pull requests should explain the purpose, summarize implementation changes, link relevant issues, and describe validation performed. Include screenshots for visible interface changes and note any setup requirements.
+Use concise, imperative commit subjects, such as `Add event listing view`, and keep commits focused on one change. Pull requests should explain the purpose, summarize implementation changes, link relevant issues, and describe validation performed. Include screenshots for visible interface changes and note any setup requirements.
 
 ## Security & Configuration
 
