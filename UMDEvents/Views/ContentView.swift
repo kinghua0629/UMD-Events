@@ -1,18 +1,29 @@
+import EventKit
 import SwiftUI
 
 enum AppTab: Hashable {
     case all
     case search
     case category(FeedCategory)
+    case more
+
+    /// iPhone fits five tabs. A sixth makes the system wrap the extra ones in its own navigation
+    /// controller, which adds a second navigation bar, so these live in our own More tab.
+    static let moreCategories: [FeedCategory] = [.sports, .department]
+
+    static func containing(_ category: FeedCategory) -> AppTab {
+        moreCategories.contains(category) ? .more : .category(category)
+    }
 }
 
 struct ContentView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(AppSettings.self) private var settings
     @Environment(\.scenePhase) private var scenePhase
+    @State private var calendar = CalendarAccess()
     @State private var selection: AppTab = .all
     /// Each tab keeps its own navigation stack.
-    @State private var paths: [AppTab: [String]] = [:]
+    @State private var paths: [AppTab: NavigationPath] = [:]
     @State private var showSettings = false
 
     var body: some View {
@@ -29,13 +40,33 @@ struct ContentView: View {
             Tab("Search", systemImage: "magnifyingglass", value: AppTab.search) {
                 feed(.search)
             }
-            ForEach([FeedCategory.events, .sports, .department]) { category in
-                Tab(value: AppTab.category(category)) {
-                    feed(.category(category))
-                } label: {
-                    Label { Text(category.title) } icon: { Image(systemName: category.symbol) }
-                }
+            Tab(value: AppTab.category(.events)) {
+                feed(.category(.events))
+            } label: {
+                Label { Text(FeedCategory.events.title) } icon: { Image(systemName: FeedCategory.events.symbol) }
             }
+            Tab("More", systemImage: "ellipsis", value: AppTab.more) {
+                more
+            }
+        }
+        .environment(calendar)
+        .onOpenURL { url in
+            if let id = CampusSnapshot.articleID(from: url) { environment.pendingArticleID = id }
+        }
+        .onChange(of: settings.disabledSourceIDs) { _, _ in
+            WidgetPublisher.publish(container: environment.container, sources: settings.enabledSources)
+        }
+        .onChange(of: settings.classes) { _, _ in calendar.reload() }
+        .alert("Calendar Access", isPresented: $calendar.showPermissionHelp) {
+            Button("Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Allow full calendar access to check for conflicts on this iPhone. You can still add events without it.")
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
+            if calendar.schedule != nil { calendar.reload() }
         }
         .fullScreenCover(isPresented: Binding(
             get: { !settings.hasCompletedWelcome },
@@ -43,6 +74,7 @@ struct ContentView: View {
         )) { WelcomeView() }
         .sheet(isPresented: $showSettings) { SettingsView() }
         .task {
+            calendar.reload()
             #if DEBUG
             let arguments = ProcessInfo.processInfo.arguments
             let skipPrompt = arguments.contains("-skipNotificationPrompt")
@@ -66,7 +98,9 @@ struct ContentView: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            guard phase == .active, environment.isStale else { return }
+            guard phase == .active else { return }
+            calendar.reload()
+            guard environment.isStale else { return }
             Task { await environment.refresh(summarizeLimit: 10) }
         }
         .onChange(of: environment.pendingArticleID, initial: true) { _, id in
@@ -78,17 +112,39 @@ struct ContentView: View {
 
     private func feed(_ tab: AppTab) -> some View {
         NavigationStack(path: pathBinding(tab)) {
-            FeedListView(category: category(of: tab), globalSearch: tab == .search)
-                .navigationTitle(title(of: tab))
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Settings", systemImage: "gearshape") { showSettings = true }
-                    }
-                }
-                .refreshable { await environment.refresh(summarizeLimit: 10) }
+            list(tab)
                 .navigationDestination(for: String.self) { id in
                     ArticleDetailView(articleID: id)
                 }
+        }
+    }
+
+    private var more: some View {
+        NavigationStack(path: pathBinding(.more)) {
+            List(AppTab.moreCategories) { category in
+                NavigationLink(value: category) {
+                    Label { Text(category.title) } icon: { Image(systemName: category.symbol) }
+                }
+            }
+            .navigationTitle("More")
+            .toolbar { settingsButton }
+            .navigationDestination(for: FeedCategory.self) { list(.category($0)) }
+            .navigationDestination(for: String.self) { id in
+                ArticleDetailView(articleID: id)
+            }
+        }
+    }
+
+    private func list(_ tab: AppTab) -> some View {
+        FeedListView(category: category(of: tab), globalSearch: tab == .search)
+            .navigationTitle(title(of: tab))
+            .toolbar { settingsButton }
+            .refreshable { await environment.refresh(summarizeLimit: 10) }
+    }
+
+    private var settingsButton: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Button("Settings", systemImage: "gearshape") { showSettings = true }
         }
     }
 
@@ -101,19 +157,24 @@ struct ContentView: View {
         switch tab {
         case .all: Text("UMD Events")
         case .search: Text("Search")
+        case .more: Text("More")
         case .category(let category): Text(category.title)
         }
     }
 
-    private func pathBinding(_ tab: AppTab) -> Binding<[String]> {
-        Binding { paths[tab] ?? [] } set: { paths[tab] = $0 }
+    private func pathBinding(_ tab: AppTab) -> Binding<NavigationPath> {
+        Binding { paths[tab] ?? NavigationPath() } set: { paths[tab] = $0 }
     }
 
     /// Opens the article in its category's tab (article IDs are "sourceID|guid").
     private func openFromNotification(_ id: String) {
         let sourceID = String(id.prefix { $0 != "|" })
-        let tab = settings.allSources.first { $0.id == sourceID }.map { AppTab.category($0.category) } ?? .all
+        let category = settings.allSources.first { $0.id == sourceID }?.category
+        let tab = category.map(AppTab.containing) ?? .all
+        var path = NavigationPath()
+        if tab == .more, let category { path.append(category) }
+        path.append(id)
         selection = tab
-        paths[tab] = [id]
+        paths[tab] = path
     }
 }

@@ -9,10 +9,16 @@ enum HTMLListScraper {
         let prefix = rule.titlePrefix?.lowercased()
 
         var order: [String] = []
+        var images: [String: URL] = [:]
+        var dates: [String: Date] = [:]
+        var previousEnd = html.startIndex
         var strongTitles: [String: String] = [:]
         var weakTitles: [String: String] = [:]
 
         for m in HTMLText.matches(anchor, in: html) {
+            guard let range = Range(m.range, in: html) else { continue }
+            let before = html[previousEnd..<range.lowerBound]
+            previousEnd = range.upperBound
             guard let attrs = HTMLText.group(m, 1, in: html),
                   let href = HTMLText.attribute("href", in: attrs),
                   let url = normalizedURL(href, base: baseURL)
@@ -22,13 +28,19 @@ enum HTMLListScraper {
 
             if strongTitles[urlString] == nil && weakTitles[urlString] == nil { order.append(urlString) }
 
+            if dates[urlString] == nil { dates[urlString] = trailingDate(String(before.suffix(200))) }
+
             if let prefix, let aria = HTMLText.attribute("aria-label", in: attrs),
                aria.lowercased().hasPrefix(prefix) {
                 let title = aria.dropFirst(prefix.count).trimmingCharacters(in: .whitespacesAndNewlines)
                 if !title.isEmpty, strongTitles[urlString] == nil { strongTitles[urlString] = title }
             }
 
-            let inner = HTMLText.plain(HTMLText.group(m, 2, in: html) ?? "")
+            let markup = HTMLText.group(m, 2, in: html) ?? ""
+            if images[urlString] == nil {
+                images[urlString] = FeedImage.inline(in: markup, base: baseURL)
+            }
+            let inner = HTMLText.plain(markup)
                 .replacingOccurrences(of: "\n", with: " ")
             let isGeneric = inner.lowercased().hasPrefix("read more")
             if inner.count >= 12, !isGeneric, inner.count > (weakTitles[urlString]?.count ?? 0) {
@@ -43,7 +55,7 @@ enum HTMLListScraper {
             else { return nil }
             let (date, title) = splitLeadingDate(rawTitle)
             return FetchedItem(sourceID: sourceID, guid: urlString, title: title,
-                               link: URL(string: urlString), published: date, summary: "")
+                               link: URL(string: urlString), published: date ?? dates[urlString], summary: "", imageURL: images[urlString])
         }
         .prefix(limit)
         .map { $0 }
@@ -58,6 +70,17 @@ enum HTMLListScraper {
         f.dateFormat = "MMMM d, yyyy"
         return f
     }()
+
+    private static let trailingDatePattern = HTMLText.regex(
+        #">\s*((?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4})\s*</\w+>\s*$"#, [])
+
+    /// Date in an element directly before a link: `<p>December 16, 2026</p><a …>`. Anything in
+    /// between could mean the date belongs to the previous card.
+    static func trailingDate(_ markup: String) -> Date? {
+        guard let m = HTMLText.matches(trailingDatePattern, in: markup).first,
+              let text = HTMLText.group(m, 1, in: markup) else { return nil }
+        return leadingDateFormatter.date(from: text)?.addingTimeInterval(12 * 3600)
+    }
 
     /// Listing cards often render "October 23, 2026  Title"; split that into a date and a title.
     static func splitLeadingDate(_ text: String) -> (Date?, String) {

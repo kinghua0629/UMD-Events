@@ -62,6 +62,15 @@ actor Summarizer {
         return Locale(identifier: "en_US").localizedString(forIdentifier: identifier) ?? "English"
     }
 
+    /// Errors that depend on the moment (cancelled, busy, background rate limit), not on the article.
+    nonisolated static func isTemporary(_ error: Error) -> Bool {
+        if error is CancellationError { return true }
+        switch error as? LanguageModelSession.GenerationError {
+        case .rateLimited, .concurrentRequests, .assetsUnavailable: return true
+        default: return false
+        }
+    }
+
     func summarize(title: String, text: String) async throws -> NewsSummary {
         let language = Self.languageName(for: Self.outputLocale)
         let instructions = """

@@ -1,7 +1,7 @@
 ---
 type: component
 tags: [component, notifications]
-updated: 2026-11-02
+updated: 2026-12-25
 ---
 # Notifications
 
@@ -13,6 +13,10 @@ updated: 2026-11-02
   ≥2 failed attempts, OR it's an event, OR it was first seen >6 h ago. Otherwise wait for the next run.
 - Disabled categories: items are marked notified anyway, so turning a category on later doesn't dump a backlog.
 - Tapping a notification: `AppDelegate` sets `AppEnvironment.pendingArticleID`, and `ContentView` switches to the
-  item's category tab and pushes the article ([[ui]]).
+  item's category tab (Sports and Departments open inside More) and pushes the article ([[ui]]).
+- **Saved events** use their own path and ignore the category switches: reminders with ID `reminder|<articleID>` and organizer changes with ID `change|<articleID>` (a later change replaces the earlier one). Changes are posted before the summarizing step, since background time may run out. See [[event-planning]].
 - Foreground presentation: banner, list and sound.
 - Permission is requested on first launch (skipped with the DEBUG flag `-skipNotificationPrompt`; see [[testing-and-debugging]]).
+
+## Safety alerts
+New [[umd-alerts]] from the last 24 hours are posted one by one before the slow refresh steps, not in the digest. Settings has a separate switch, on by default.

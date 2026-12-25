@@ -50,16 +50,27 @@ struct ArticleDetailView: View {
                 }
 
                 if let start = article.eventStart {
-                    EventInfo(start: start, end: article.eventEnd, location: article.location)
+                    EventInfo(article: article, start: start)
+                    if article.isCancelled {
+                        Label("Event Cancelled", systemImage: "calendar.badge.minus").foregroundStyle(.red)
+                    } else if EventPlanning.end(start: start, end: article.eventEnd) > .now {
+                        EventActions(article: article, start: start)
+                    }
                 }
 
                 SummaryCard(article: article, isSummarizing: isSummarizing, showTranslation: translated)
+
+                if article.isSafetyAlert {
+                    Text("This app checks for alerts only when it refreshes. For emergencies, rely on official UMD Alerts messages.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
 
                 if let url = article.link {
                     Button {
                         showSafari = true
                     } label: {
-                        Label("Read Full Article", systemImage: "safari")
+                        Label(article.eventStart == nil ? "Read Full Article" : "View Event", systemImage: "safari")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
@@ -73,6 +84,11 @@ struct ArticleDetailView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(article.isSaved ? "Remove Bookmark" : "Save", systemImage: article.isSaved ? "bookmark.fill" : "bookmark") {
+                    environment.toggleSaved(article)
+                }
+            }
             if let url = article.link {
                 ToolbarItem(placement: .topBarTrailing) { ShareLink(item: url) }
             }
@@ -90,7 +106,7 @@ struct ArticleDetailView: View {
                 canTranslate = await TranslationSupport.isSupported()
                 #endif
             }
-            guard !article.hasAISummary, article.summaryAttempts < 2, Summarizer.isAvailable else { return }
+            guard !article.hasAISummary, !article.isSafetyAlert, article.summaryAttempts < 2, Summarizer.isAvailable else { return }
             isSummarizing = true
             await environment.summarize(article)
             isSummarizing = false
@@ -159,23 +175,30 @@ private struct TranslateButton: View {
 }
 
 private struct EventInfo: View {
+    let article: Article
     let start: Date
-    let end: Date?
-    let location: String?
+
+    private var time: String {
+        guard let end = article.eventEnd else { return start.formatted(article.eventTimeFormat) }
+        var interval = Date.IntervalFormatStyle.interval.weekday().month().day()
+        if article.isAllDay {
+            // More than one day; the end is midnight after the last one.
+            guard end.timeIntervalSince(start) > 90_000 else { return start.formatted(article.eventTimeFormat) }
+            interval.timeZone = ICalParser.defaultTimeZone
+            return (start..<end.addingTimeInterval(-1)).formatted(interval)
+        }
+        return (start..<max(end, start)).formatted(interval.hour().minute())
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label {
-                if let end {
-                    Text(start..<max(end, start), format: .interval.weekday().month().day().hour().minute())
+            Label(time, systemImage: "calendar")
+            if let location = article.location {
+                if let url = EventPlanning.mapURL(location: location) {
+                    Link(destination: url) { Label(location, systemImage: "map") }
                 } else {
-                    Text(start, format: .dateTime.weekday().month().day().hour().minute())
+                    Label(location, systemImage: "mappin.and.ellipse")
                 }
-            } icon: {
-                Image(systemName: "calendar")
-            }
-            if let location {
-                Label(location, systemImage: "mappin.and.ellipse")
             }
         }
         .font(.subheadline)

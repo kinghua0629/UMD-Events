@@ -10,6 +10,17 @@ enum FeedError: LocalizedError {
         case .unparseable: "Feed could not be parsed"
         }
     }
+
+    /// True for failures that say nothing about the page itself, so the download is worth repeating.
+    static func isTemporary(_ error: Error) -> Bool {
+        if error is CancellationError { return true }
+        if case FeedError.badStatus(let code) = error { return code == 408 || code == 429 || code >= 500 }
+        switch (error as? URLError)?.code {
+        case .cancelled, .timedOut, .networkConnectionLost, .notConnectedToInternet, .dnsLookupFailed,
+             .cannotConnectToHost, .dataNotAllowed, .internationalRoamingOff, .callIsActive: return true
+        default: return false
+        }
+    }
 }
 
 /// Parses RSS 2.0 and Atom feeds.
@@ -17,8 +28,8 @@ final class RSSParser: NSObject, XMLParserDelegate {
     static let maxSummaryLength = 1_000
     static let maxContentLength = 8_000
 
-    static func parse(_ data: Data, sourceID: String) throws -> [FetchedItem] {
-        let delegate = RSSParser(sourceID: sourceID)
+    static func parse(_ data: Data, sourceID: String, maxSummaryLength: Int = maxSummaryLength) throws -> [FetchedItem] {
+        let delegate = RSSParser(sourceID: sourceID, summaryLimit: maxSummaryLength)
         let parser = XMLParser(data: data)
         parser.delegate = delegate
         let ok = parser.parse()
@@ -29,13 +40,17 @@ final class RSSParser: NSObject, XMLParserDelegate {
     }
 
     private let sourceID: String
+    private let summaryLimit: Int
     private(set) var items: [FetchedItem] = []
     private var fields: [String: String]?
+    private var media: [String] = []
+    private var thumbnails: [String] = []
     private var atomLink: String?
     private var text = ""
 
-    private init(sourceID: String) {
+    private init(sourceID: String, summaryLimit: Int) {
         self.sourceID = sourceID
+        self.summaryLimit = summaryLimit
     }
 
     func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?,
@@ -43,9 +58,21 @@ final class RSSParser: NSObject, XMLParserDelegate {
         if elementName == "item" || elementName == "entry" {
             fields = [:]
             atomLink = nil
+            media = []
+            thumbnails = []
         } else if fields != nil, elementName == "link", let href = attributeDict["href"] {
             let rel = attributeDict["rel"] ?? "alternate"
             if rel == "alternate", atomLink == nil { atomLink = href }
+            if rel == "enclosure", FeedImage.isImage(href, mime: attributeDict["type"]) { media.append(href) }
+        } else if fields != nil, let path = attributeDict["url"] {
+            if elementName == "media:thumbnail" {
+                thumbnails.append(path)
+            } else if ["media:content", "enclosure"].contains(elementName),
+                      attributeDict["medium"] == "image" || FeedImage.isImage(path, mime: attributeDict["type"]) {
+                media.append(path)
+            }
+        } else if fields != nil, elementName == "img", let src = attributeDict["src"] {
+            thumbnails.append(src)
         }
         text = ""
     }
@@ -86,6 +113,10 @@ final class RSSParser: NSObject, XMLParserDelegate {
         let content = contentHTML.map { String(HTMLText.plain($0).prefix(Self.maxContentLength)) }
         if summary.isEmpty, let content { summary = content }
 
+        let image = media.lazy.compactMap { FeedImage.resolve($0, base: link) }.first
+            ?? FeedImage.inline(in: contentHTML ?? "", base: link)
+            ?? FeedImage.inline(in: summaryHTML, base: link)
+            ?? thumbnails.lazy.compactMap { FeedImage.resolve($0, base: link) }.first
         let guid = f["guid"] ?? f["id"] ?? linkString ?? title
         return FetchedItem(
             sourceID: sourceID,
@@ -93,8 +124,9 @@ final class RSSParser: NSObject, XMLParserDelegate {
             title: title.isEmpty ? (linkString ?? "") : title,
             link: link,
             published: DateParsing.parse(f["pubDate"] ?? f["published"] ?? f["updated"] ?? f["dc:date"]),
-            summary: String(summary.prefix(Self.maxSummaryLength)),
-            content: content
+            summary: String(summary.prefix(summaryLimit)),
+            content: content,
+            imageURL: image
         )
     }
 }

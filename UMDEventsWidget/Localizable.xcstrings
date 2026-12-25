@@ -1,0 +1,59 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Campus News" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "校园新闻"
+          }
+        }
+      }
+    },
+    "Free Food" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费食物"
+          }
+        }
+      }
+    },
+    "Open the app to refresh campus updates." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 App 刷新校园资讯。"
+          }
+        }
+      }
+    },
+    "See the next campus event and the latest news." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看下一场校园活动和最新新闻。"
+          }
+        }
+      }
+    },
+    "UMD Events" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UMD 校园资讯"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

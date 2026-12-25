@@ -8,7 +8,7 @@ enum HTMLText {
         try! NSRegularExpression(pattern: pattern, options: options)
     }
 
-    private static let hiddenBlocks = regex(#"<(script|style|noscript|svg|figure|figcaption)\b.*?</\1>"#)
+    private static let hiddenBlocks = regex(#"<(script|style|title|noscript|svg|figure|figcaption)\b.*?</\1>"#)
     private static let comments = regex(#"<!--.*?-->"#)
     private static let blockBreak = regex(#"<(br|/p|/div|/li|/h[1-6]|/tr|/blockquote)\b[^>]*>"#)
     private static let tag = regex(#"<[^>]+>"#)

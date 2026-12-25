@@ -35,6 +35,7 @@ struct SettingsView: View {
                             Label { Text(category.title) } icon: { Image(systemName: category.symbol) }
                         }
                     }
+                    Toggle("UMD Alerts", systemImage: "exclamationmark.shield", isOn: $settings.notifySafetyAlerts)
                     Picker("Check for Updates", selection: $settings.refreshInterval) {
                         ForEach(intervals, id: \.0) { interval, label in
                             Text(label).tag(interval)
@@ -46,7 +47,28 @@ struct SettingsView: View {
                 } header: {
                     Text("Notifications")
                 } footer: {
-                    Text("iOS decides exactly when background refresh runs, based on how often you use the app.")
+                    Text("iOS decides exactly when background refresh runs, based on how often you use the app. Alerts can arrive late, so sign up for official UMD Alerts too.")
+                }
+
+                Section {
+                    NavigationLink("Class Schedule") { ClassScheduleView() }
+                        .badge(settings.classes.count)
+                } footer: {
+                    Text("Add your classes to see which events fit between them.")
+                }
+
+                Section {
+                    Picker("Remind Me", selection: $settings.eventReminderLead) {
+                        ForEach(ReminderLead.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
+                    Toggle("Changes and Cancellations", isOn: $settings.notifySavedChanges)
+                } header: {
+                    Text("Saved Events")
+                } footer: {
+                    Text("Applies to events you bookmark. Changes are found when the app refreshes, so check the organizer’s page for last-minute updates.")
+                }
+                .onChange(of: settings.eventReminderLead) { _, _ in
+                    Task { await environment.syncReminders() }
                 }
 
                 ForEach(FeedCategory.allCases) { category in

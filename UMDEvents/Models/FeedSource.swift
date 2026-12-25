@@ -48,6 +48,8 @@ struct FeedSource: Codable, Hashable, Identifiable, Sendable {
     var kind: FeedKind
     var category: FeedCategory
     var isCustom: Bool = false
+    /// Stop downloading after this many bytes. For feeds that publish their whole history, newest first.
+    var byteLimit: Int?
 }
 
 /// A normalized item produced by any parser, before it is stored.
@@ -62,6 +64,12 @@ struct FetchedItem: Sendable, Equatable {
     var eventStart: Date?
     var eventEnd: Date?
     var location: String?
+
+    var hasFreeFood = false
+    var isCancelled = false
+    /// The feed gives a date without a time.
+    var isAllDay = false
+    var imageURL: URL?
 
     var articleID: String { "\(sourceID)|\(guid)" }
 }

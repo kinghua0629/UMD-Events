@@ -90,7 +90,7 @@ struct ICalParserTests {
     UID:long-running\r
     END:VEVENT\r
     BEGIN:VEVENT\r
-    DTSTART:20261201T120000Z\r
+    DTSTART:20270301T120000Z\r
     SUMMARY:Too far away\r
     UID:far\r
     END:VEVENT\r

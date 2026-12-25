@@ -1,7 +1,7 @@
 ---
 type: overview
 tags: [overview]
-updated: 2026-11-02
+updated: 2026-12-25
 sources: [raw/2026-11-02-user-decisions.md, raw/2026-11-02-initial-plan.md]
 ---
 # UMD Events — overview
@@ -30,6 +30,6 @@ SwiftUI + SwiftData ([[native-swiftui-over-cross-platform]]), iOS 26+, Swift 5 l
 ([[regex-html-instead-of-swiftsoup]]). Xcode project with folder-synchronized groups, so new files in
 `UMDEvents/` are picked up automatically.
 
-## Status (2026-11-02)
-Builds, 17 unit tests pass. First-run welcome, saved interests, per-section search/filters, and a global Search page are implemented with native tab navigation (see [[ui]]). All six sources were verified live during initial implementation. Not yet verified on a real device: AI summaries,
+## Status (2026-12-25)
+The app, test bundle and widget compile. All 52 Swift Testing cases pass in the iOS 27.3 simulator. Remaining bugs and ideas: [[improvement-backlog]]. Home Screen widgets work in the simulator. The Lock Screen widget and live calendar behavior remain unverified for [[event-planning]]. First-run welcome, saved interests, per-section search/filters, and a global Search page are implemented with native tab navigation (see [[ui]]). The six original sources were verified live during initial implementation, [[umd-alerts]] and [[terps-home-games]] on 2026-12-25. Not yet verified on a real device: AI summaries,
 translation, background refresh timing, notification delivery — see [[testing-and-debugging]] and [[gotchas]].

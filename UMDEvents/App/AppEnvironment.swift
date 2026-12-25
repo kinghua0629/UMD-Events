@@ -18,7 +18,7 @@ final class AppEnvironment {
 
     private init() {
         do {
-            container = try ModelContainer(for: Article.self)
+            container = try ModelContainer(for: Article.self, configurations: ModelConfiguration(groupContainer: .none))
         } catch {
             print("Persistent store failed (\(error)); falling back to in-memory store")
             container = try! ModelContainer(for: Article.self,
@@ -42,27 +42,40 @@ final class AppEnvironment {
             sources: settings.enabledSources,
             knownSourceIDs: settings.knownSourceIDs,
             notifyCategories: settings.notifyCategories,
+            notifySavedChanges: settings.notifySavedChanges,
+            notifyAlerts: settings.notifySafetyAlerts,
             summarizeLimit: summarizeLimit)
         settings.knownSourceIDs.formUnion(report.succeededSourceIDs)
         lastFailures = report.failures
         lastRefresh = .now
+        WidgetPublisher.publish(container: container, sources: settings.enabledSources)
+        await syncReminders()
+    }
+
+    func toggleSaved(_ article: Article) {
+        article.isSaved.toggle()
+        // Save now: reminders and the refresh pipeline read from the store.
+        try? container.mainContext.save()
+        if article.eventStart != nil { Task { await syncReminders() } }
+    }
+
+    func syncReminders() async {
+        await EventReminders.sync(container: container, lead: AppSettings.shared.eventReminderLead)
     }
 
     /// On-demand summary for the article currently on screen.
     func summarize(_ article: Article) async {
-        guard Summarizer.isAvailable, !article.hasAISummary else { return }
+        guard Summarizer.isAvailable, !article.hasAISummary, !article.isSafetyAlert else { return }
         if !article.enriched {
-            article.enriched = true
-            if article.needsPageFetch, let url = article.link,
-               let page = try? await ArticleTextExtractor.fetch(url) {
-                article.apply(page: page)
-            }
+            await article.enrich()
+            guard article.enriched else { return }
         }
         do {
             let summary = try await Summarizer.shared.summarize(title: article.title, text: article.textForSummary)
             article.apply(summary: summary, language: Summarizer.outputLocale.identifier)
         } catch {
-            article.summaryAttempts += 1
+            // Leaving the screen cancels the request; that isn't a failed attempt.
+            if !Summarizer.isTemporary(error), !Task.isCancelled { article.summaryAttempts += 1 }
         }
         try? container.mainContext.save()
     }
@@ -70,5 +83,6 @@ final class AppEnvironment {
     func deleteArticles(fromSource sourceID: String) {
         try? container.mainContext.delete(model: Article.self, where: #Predicate { $0.sourceID == sourceID })
         try? container.mainContext.save()
+        Task { await syncReminders() }
     }
 }
