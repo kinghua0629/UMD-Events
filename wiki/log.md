@@ -71,3 +71,6 @@ Added section lookup with official term dates, home games as events, and safety 
 
 ## [2026-12-25] change | Story images and campus map
 Lists and story pages show publisher photos, and new stories without one get it from the article page. Added an offline list of 152 campus places with search, filters, class buildings and links from event locations. 7 new tests. Checked in the simulator in English and Chinese; a fresh fetch gave all 27 news stories a photo. Walking directions open Apple Maps, but the route itself wasn't checked. See [[story-images]], [[campus-map]].
+
+## [2026-12-25] change | Calendar app icon
+Replaced the UMD wordmark and gold stripe with a red, white and gold calendar design. Verified the installed icon on the iPhone 18 Pro simulator Home Screen. See [[ui]] and `raw/2026-12-25-app-icon-request.md`.

@@ -16,6 +16,6 @@ updated: 2026-12-25
 - `WelcomeView`: first-run welcome with category interests, Get Started and Explore Everything. Preferences persist in UserDefaults and can be changed in Settings. Notification permission is requested after completion.
 - `SettingsView`: editable interests, AI status, per-category notification toggles, refresh interval, test notification, per-source
   toggles, add/delete custom feeds, last refresh and per-source errors.
-- Accent color UMD red `#E21833`; app icon generated with AppKit (red with "UMD" in white, gold bar).
+- The accent color is UMD red `#E21833`. The [app icon](../../UMDEvents/Assets.xcassets/AppIcon.appiconset/AppIcon.png) uses a white calendar page, a red M and gold binding tabs. The asset is an opaque 1024 × 1024 PNG. iOS applies the corner mask. See the [iPhone Home Screen](../images/AppIcon-HomeScreen.jpg).
 
 Event details include calendar draft and alert controls, a link to the [[campus-map]] or Apple Maps for physical locations, and a View Event action. A saved event shows its reminder time; Settings has a Saved Events section. Toggle bookmarks through `AppEnvironment.toggleSaved`, which saves and updates reminders. Saved Only is available from every filter menu. See [[event-planning]] for the Events shortcuts and widget.
