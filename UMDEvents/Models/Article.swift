@@ -151,10 +151,10 @@ final class Article {
         return rawSummary
     }
 
-    /// Whether fetching the article page would add useful text.
+    /// Whether fetching the article page would add useful text or a photo.
     var needsPageFetch: Bool {
         guard category != .events, link != nil else { return false }
-        return (content?.count ?? 0) < 600 || rawSummary.isEmpty || titleLooksTruncated
+        return imageURL == nil || (content?.count ?? 0) < 600 || rawSummary.isEmpty || titleLooksTruncated
     }
 
     /// Fetches the article page if it would add something. `enriched` stays false after a temporary

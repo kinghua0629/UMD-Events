@@ -9,7 +9,7 @@ sources: [raw/2026-11-02-simulator-findings.md]
 Current verification status: see [[overview]].
 
 ```sh
-# unit tests (Swift Testing, 52 tests)
+# unit tests (Swift Testing, 59 tests)
 xcodebuild test -scheme UMDEvents -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath build
 # launch in Chinese, skip the notification prompt, open a story directly (DEBUG-only flags)
 xcrun simctl launch <device> com.kinghua.UMDEvents -AppleLanguages "(zh-Hans)" -AppleLocale zh_CN \
@@ -37,3 +37,4 @@ sqlite3 "$(find "$(xcrun simctl get_app_container <device> com.kinghua.UMDEvents
 - On a signed build, add both widget sizes and a rectangular Lock Screen widget. Verify an event tap and a news tap open the correct details after a cold launch. Disable the source and confirm the snapshot updates.
 - Later on 2026-12-25 all 28 tests passed in the iOS 27.3 simulator; the next note describes the earlier run.
 - The 2026-12-25 build environment could compile the iOS test bundle but could not connect to CoreSimulator. All test files ran against the matching models and services in a temporary macOS Swift package.
+- To try the class features without saving a class, pass `-classSections "<hex>"` at launch, where the hex is the JSON of `[ClassSection]`. It only lasts for that launch (UserDefaults argument domain).

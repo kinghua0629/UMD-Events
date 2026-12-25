@@ -47,6 +47,8 @@ struct FeedListView: View {
 
     var body: some View {
         let visible = visibleArticles
+        // The first story gets a large picture, like a front page. Search results stay compact.
+        let leadID = globalSearch || !searchText.isEmpty ? nil : visible.first?.id
         List {
             if category == .events {
                 eventFilters
@@ -55,7 +57,7 @@ struct FeedListView: View {
             }
             ForEach(visible) { article in
                 NavigationLink(value: article.id) {
-                    ArticleRow(article: article)
+                    ArticleRow(article: article, isLead: article.id == leadID)
                 }
                 .swipeActions(edge: .leading) {
                     Button(article.isSaved ? "Remove Bookmark" : "Save", systemImage: article.isSaved ? "bookmark.slash" : "bookmark") {
@@ -176,10 +178,15 @@ struct AIStatusBanner: View {
 
 struct ArticleRow: View {
     @Environment(CalendarAccess.self) private var calendar
+    @Environment(\.dynamicTypeSize) private var typeSize
     let article: Article
+    var isLead = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
+            if isLead, let url = article.imageURL {
+                StoryImage(url: url, style: .lead).padding(.bottom, 4)
+            }
             HStack(spacing: 6) {
                 if !article.isRead {
                     Circle().fill(.tint).frame(width: 8, height: 8)
@@ -203,42 +210,53 @@ struct ArticleRow: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            Text(article.listTitle)
-                .font(.headline)
-                .lineLimit(3)
-            if let start = article.eventStart {
-                if article.isCancelled {
-                    Label("Event Cancelled", systemImage: "calendar.badge.minus").foregroundStyle(.red)
-                } else if article.hasFreeFood {
-                    Label("Free Food", systemImage: "fork.knife").font(.caption.bold()).foregroundStyle(.green)
+            HStack(alignment: .top, spacing: 0) {
+                VStack(alignment: .leading, spacing: 6) { details }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                // The largest text sizes need the whole width.
+                if !isLead, !typeSize.isAccessibilitySize, let url = article.imageURL {
+                    StoryImage(url: url, style: .thumbnail)
                 }
-                if !article.isCancelled {
-                    if !article.isAllDay, start <= .now, EventPlanning.end(start: start, end: article.eventEnd) > .now {
-                        Label("In Progress", systemImage: "clock").font(.caption.bold()).foregroundStyle(.tint)
-                    }
-                    ScheduleLabel(status: article.scheduleStatus(in: calendar.schedule)).lineLimit(1)
-                }
-                Label {
-                    Text(start, format: article.eventTimeFormat)
-                } icon: {
-                    Image(systemName: "calendar")
-                }
-                .font(.subheadline)
-                if let location = article.location {
-                    Label(location, systemImage: "mappin.and.ellipse")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-            }
-            let summary = article.displaySummary
-            if !summary.isEmpty {
-                Text(summary)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(3)
             }
         }
         .padding(.vertical, 4)
+    }
+
+    @ViewBuilder private var details: some View {
+        Text(article.listTitle)
+            .font(.headline)
+            .lineLimit(3)
+        if let start = article.eventStart {
+            if article.isCancelled {
+                Label("Event Cancelled", systemImage: "calendar.badge.minus").foregroundStyle(.red)
+            } else if article.hasFreeFood {
+                Label("Free Food", systemImage: "fork.knife").font(.caption.bold()).foregroundStyle(.green)
+            }
+            if !article.isCancelled {
+                if !article.isAllDay, start <= .now, EventPlanning.end(start: start, end: article.eventEnd) > .now {
+                    Label("In Progress", systemImage: "clock").font(.caption.bold()).foregroundStyle(.tint)
+                }
+                ScheduleLabel(status: article.scheduleStatus(in: calendar.schedule)).lineLimit(1)
+            }
+            Label {
+                Text(start, format: article.eventTimeFormat)
+            } icon: {
+                Image(systemName: "calendar")
+            }
+            .font(.subheadline)
+            if let location = article.location {
+                Label(location, systemImage: "mappin.and.ellipse")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+        let summary = article.displaySummary
+        if !summary.isEmpty {
+            Text(summary)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .lineLimit(3)
+        }
     }
 }

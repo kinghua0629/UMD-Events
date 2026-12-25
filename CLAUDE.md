@@ -32,7 +32,7 @@ python3 tools/wiki_lint.py
   `BGAppRefreshTask` (limit 3, since background runs get ~30 s). The main context only writes for on-demand work on
   the screen in front of the user (detail-view summarize/translate, deleting a custom source).
 - **Refresh order** (`UMDEvents/Background/RefreshPipeline.swift`): fetch all sources in parallel → insert new
-  `Article`s → prune → fetch pages for undated items (no AI) → enrich + summarize newest N → post a single notification.
+  `Article`s → prune → fetch pages for items without a date or photo (no AI) → enrich + summarize newest N → post a single notification.
 - **Sources are data, not code.** A `FeedSource` is `.rss`, `.ical`, or `.htmlList(HTMLListRule)` (a regex over
   absolute link URLs plus an aria-label title prefix, for sites without feeds). Built-ins live in
   `UMDEvents/Models/DefaultSources.swift`; user feeds are stored in `AppSettings` (UserDefaults). Every parser outputs `FetchedItem`.

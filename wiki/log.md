@@ -68,3 +68,6 @@ Checked small and medium widgets in the simulator. Events beyond 6 days now show
 
 ## [2026-12-25] change | Class schedule, home games and UMD Alerts
 Added section lookup with official term dates, home games as events, and safety alerts with their own notifications. Fixed date-only events showing as midnight. 9 new tests. Checked in the simulator with live data: section search, a real class conflict, 32 games, 10 alerts, no backlog notifications. Alert notifications are covered by tests only. See [[class-schedule]], [[terps-home-games]], [[umd-alerts]].
+
+## [2026-12-25] change | Story images and campus map
+Lists and story pages show publisher photos, and new stories without one get it from the article page. Added an offline list of 152 campus places with search, filters, class buildings and links from event locations. 7 new tests. Checked in the simulator in English and Chinese; a fresh fetch gave all 27 news stories a photo. Walking directions open Apple Maps, but the route itself wasn't checked. See [[story-images]], [[campus-map]].
