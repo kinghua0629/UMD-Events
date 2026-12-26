@@ -12,6 +12,7 @@ final class AppSettings {
         static let interval = "refreshInterval"
         static let known = "knownSourceIDs"
         static let reminder = "eventReminderLead"
+        static let examReminder = "examReminderLead"
         static let changes = "notifySavedChanges"
         static let alerts = "notifySafetyAlerts"
         static let classes = "classSections"
@@ -48,6 +49,11 @@ final class AppSettings {
         didSet { defaults.set(eventReminderLead, forKey: Keys.reminder) }
     }
 
+    /// Seconds before a final exam, on top of the reminder an hour before; 0 turns both off.
+    var examReminderLead: TimeInterval {
+        didSet { defaults.set(examReminderLead, forKey: Keys.examReminder) }
+    }
+
     /// Notify when a bookmarked event is moved or cancelled.
     var notifySavedChanges: Bool {
         didSet { defaults.set(notifySavedChanges, forKey: Keys.changes) }
@@ -80,6 +86,8 @@ final class AppSettings {
         let interval = defaults.double(forKey: Keys.interval)
         refreshInterval = interval > 0 ? interval : 3600
         eventReminderLead = defaults.object(forKey: Keys.reminder) == nil ? 1800 : defaults.double(forKey: Keys.reminder)
+        examReminderLead = defaults.object(forKey: Keys.examReminder) == nil
+            ? ExamReminderLead.day.rawValue : defaults.double(forKey: Keys.examReminder)
         notifySavedChanges = defaults.object(forKey: Keys.changes) == nil || defaults.bool(forKey: Keys.changes)
         notifySafetyAlerts = defaults.object(forKey: Keys.alerts) == nil || defaults.bool(forKey: Keys.alerts)
         classes = defaults.data(forKey: Keys.classes)

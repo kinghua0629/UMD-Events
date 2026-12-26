@@ -17,6 +17,9 @@ struct ClassSection: Codable, Hashable, Identifiable, Sendable {
     var instructors: [String]
     /// Empty for online sections without a set time.
     var meetings: [Meeting]
+    /// The lecture is online or unscheduled, so `meetings` holds only discussions or labs.
+    /// Nil for classes added before this was recorded.
+    var lectureHasNoTime: Bool?
 
     var id: String { "\(term)|\(course)-\(number)" }
 }
@@ -91,7 +94,7 @@ extension Schedule {
                     guard let start = calendar.date(bySettingHour: meeting.start / 60, minute: meeting.start % 60, second: 0, of: date),
                         let end = calendar.date(bySettingHour: meeting.end / 60, minute: meeting.end % 60, second: 0, of: date)
                     else { continue }
-                    blocks.append(Block(start: start, end: end, title: section.course, url: nil))
+                    blocks.append(Block(start: start, end: end, title: section.course, url: nil, place: meeting.place))
                 }
             }
             guard let next = calendar.date(byAdding: .day, value: 1, to: date) else { break }
@@ -151,7 +154,7 @@ enum CourseCatalog {
 
     static func parse(_ data: Data) throws -> [ClassSection] {
         try JSONDecoder().decode([Wire].self, from: data).map { wire in
-            let meetings = (wire.meetings ?? []).compactMap { meeting -> ClassSection.Meeting? in
+            let parsed = (wire.meetings ?? []).map { meeting -> ClassSection.Meeting? in
                 let days = weekdays(meeting.days ?? "")
                 guard !days.isEmpty, let start = minutes(meeting.start_time ?? ""),
                     let end = minutes(meeting.end_time ?? ""), end > start
@@ -161,7 +164,8 @@ enum CourseCatalog {
             }
             return ClassSection(
                 course: wire.course, number: wire.number, term: wire.semester,
-                instructors: wire.instructors ?? [], meetings: meetings)
+                instructors: wire.instructors ?? [], meetings: parsed.compactMap { $0 },
+                lectureHasNoTime: parsed.first.map { $0 == nil })
         }
     }
 

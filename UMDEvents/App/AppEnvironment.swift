@@ -15,6 +15,8 @@ final class AppEnvironment {
     private(set) var lastFailures: [String: String] = [:]
     /// Pending deep link from a tapped notification.
     var pendingArticleID: String?
+    /// Building Siri was asked to show on the campus map.
+    var pendingBuildingID: String?
 
     private init() {
         do {
@@ -60,7 +62,10 @@ final class AppEnvironment {
     }
 
     func syncReminders() async {
-        await EventReminders.sync(container: container, lead: AppSettings.shared.eventReminderLead)
+        let settings = AppSettings.shared
+        await EventReminders.sync(
+            container: container, lead: settings.eventReminderLead,
+            exams: FinalExam.all(for: settings.classes), examLead: settings.examReminderLead)
     }
 
     /// On-demand summary for the article currently on screen.

@@ -74,3 +74,9 @@ Lists and story pages show publisher photos, and new stories without one get it 
 
 ## [2026-12-25] change | Calendar app icon
 Replaced the UMD wordmark and gold stripe with a red, white and gold calendar design. Verified the installed icon on the iPhone 18 Pro simulator Home Screen. See [[ui]] and `raw/2026-12-25-app-icon-request.md`.
+
+## [2026-12-26] query | What else to add
+Probed final exams, deadlines, TerpLink posters, menus, buses and library hours. Reordered the ideas and listed what is blocked in [[improvement-backlog]].
+
+## [2026-12-26] change | Siri and final exam reminders
+Added six App Intents with English and Chinese phrases, and exam times for saved classes with overlap warnings and reminders. 13 new tests. Checked in the simulator: two actions run from Shortcuts, a building opened on the map, the exam list in Chinese, and an exam reminder delivered. Speaking to Siri still needs a device. See [[siri]], [[class-schedule]].

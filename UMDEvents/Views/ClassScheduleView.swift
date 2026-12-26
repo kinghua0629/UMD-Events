@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ClassScheduleView: View {
     @Environment(AppSettings.self) private var settings
+    @Environment(AppEnvironment.self) private var environment
     private let terms = AcademicTerm.current()
     @State private var term = AcademicTerm.current().first { $0.id.hasSuffix("01") || $0.id.hasSuffix("08") }?.id ?? ""
     @State private var text = ""
@@ -10,6 +11,7 @@ struct ClassScheduleView: View {
     @State private var isSearching = false
 
     var body: some View {
+        @Bindable var settings = settings
         Form {
             if !settings.classes.isEmpty {
                 Section("My Classes") {
@@ -17,6 +19,17 @@ struct ClassScheduleView: View {
                         SectionRow(section: section, term: terms.first { $0.id == section.term })
                     }
                     .onDelete { settings.classes.remove(atOffsets: $0) }
+                }
+
+                Section {
+                    ExamRows(classes: settings.classes)
+                    Picker("Remind Me", selection: $settings.examReminderLead) {
+                        ForEach(ExamReminderLead.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
+                } header: {
+                    Text("Final Exams")
+                } footer: {
+                    Text("Worked out from the Registrar’s timetable, for classes that have a final. You also get a reminder an hour before. Confirm the time and room in Testudo, which posts them about six weeks before the semester ends.")
                 }
             }
 
@@ -42,7 +55,7 @@ struct ClassScheduleView: View {
             } header: {
                 Text("Add a Class")
             } footer: {
-                Text("Sections come from umd.io, an unofficial copy of the Schedule of Classes. Only the course and term are sent, and your schedule stays on this iPhone. If a class time changes, add the section again. Final exams aren’t included.")
+                Text("Sections come from umd.io, an unofficial copy of the Schedule of Classes. Only the course and term are sent, and your schedule stays on this iPhone. If a class time changes, add the section again.")
             }
 
             if !results.isEmpty {
@@ -70,6 +83,8 @@ struct ClassScheduleView: View {
             results = []
             message = nil
         }
+        .onChange(of: settings.classes) { _, _ in Task { await environment.syncReminders() } }
+        .onChange(of: settings.examReminderLead) { _, _ in Task { await environment.syncReminders() } }
     }
 
     private func isAdded(_ section: ClassSection) -> Bool { settings.classes.contains { $0.id == section.id } }
@@ -103,6 +118,42 @@ struct ClassScheduleView: View {
                 message = String(localized: "Couldn’t load sections. Try again later.")
             }
         }
+    }
+}
+
+private struct ExamRows: View {
+    let classes: [ClassSection]
+
+    var body: some View {
+        let exams = FinalExam.all(for: classes)
+        ForEach(exams) { exam in
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: exam.course).font(.headline)
+                Text((exam.start..<exam.end).formatted(Self.format)).font(.subheadline)
+                ForEach(exams.filter(exam.overlaps)) { other in
+                    Label("Same time as \(other.course)", systemImage: "exclamationmark.triangle")
+                        .font(.subheadline)
+                        .foregroundStyle(.orange)
+                }
+            }
+        }
+        if Dictionary(grouping: exams, by: { AcademicTerm.day($0.start) }).values.contains(where: { $0.count > 3 }) {
+            Label("You have more than three exams on one day. You can ask your instructors to move one.", systemImage: "exclamationmark.triangle")
+                .font(.subheadline)
+                .foregroundStyle(.orange)
+        }
+        ForEach(classes.filter { FinalExam($0) == nil }) { section in
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: section.course).font(.headline)
+                Text("Check Testudo for the exam time").font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private static var format: Date.IntervalFormatStyle {
+        var style = Date.IntervalFormatStyle.interval.weekday(.abbreviated).month(.abbreviated).day().hour().minute()
+        style.timeZone = ICalParser.defaultTimeZone
+        return style
     }
 }
 
