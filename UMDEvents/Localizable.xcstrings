@@ -1195,12 +1195,12 @@
         }
       }
     },
-    "Add your classes to see which events fit between them." : {
+    "Add your classes to see which events fit between them and when your finals are." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "添加你的课程，就能看出哪些活动和上课不冲突。"
+            "value" : "添加你的课程，就能看出哪些活动和上课不冲突，以及期末考试的时间。"
           }
         }
       }
@@ -1285,12 +1285,12 @@
         }
       }
     },
-    "Sections come from umd.io, an unofficial copy of the Schedule of Classes. Only the course and term are sent, and your schedule stays on this iPhone. If a class time changes, add the section again. Final exams aren’t included." : {
+    "Sections come from umd.io, an unofficial copy of the Schedule of Classes. Only the course and term are sent, and your schedule stays on this iPhone. If a class time changes, add the section again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "班级信息来自 umd.io（非官方的 Schedule of Classes 数据）。查询时只发送课号和学期，课程表只保存在这台 iPhone 上。如果上课时间有变，请重新添加。不包含期末考试。"
+            "value" : "班级信息来自 umd.io（非官方的 Schedule of Classes 数据）。查询时只发送课号和学期，课程表只保存在这台 iPhone 上。如果上课时间有变，请重新添加。"
           }
         }
       }
@@ -1501,6 +1501,496 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其他地点"
+          }
+        }
+      }
+    },
+    "There are no more events today." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天没有更多活动了。"
+          }
+        }
+      }
+    },
+    "There are no events tomorrow." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "明天没有活动。"
+          }
+        }
+      }
+    },
+    "There are no events this weekend." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个周末没有活动。"
+          }
+        }
+      }
+    },
+    "The next one is %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一个活动是：%@。"
+          }
+        }
+      }
+    },
+    "Events today: %lld." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天有 %lld 个活动。"
+          }
+        }
+      }
+    },
+    "Events tomorrow: %lld." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "明天有 %lld 个活动。"
+          }
+        }
+      }
+    },
+    "Events this weekend: %lld." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个周末有 %lld 个活动。"
+          }
+        }
+      }
+    },
+    "No upcoming events mention free food." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "近期没有提到免费食物的活动。"
+          }
+        }
+      }
+    },
+    "Upcoming events with free food: %lld." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "近期有 %lld 个活动提供免费食物。"
+          }
+        }
+      }
+    },
+    "There is no news yet. Open the app once to load it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有新闻，请先打开一次软件来加载。"
+          }
+        }
+      }
+    },
+    "Latest campus news: %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最新校园新闻：%@。"
+          }
+        }
+      }
+    },
+    "You haven’t added any classes. Add them in Settings, under Class Schedule." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你还没有添加课程，可以在设置的“课程表”里添加。"
+          }
+        }
+      }
+    },
+    "You have no upcoming classes." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "近期没有课。"
+          }
+        }
+      }
+    },
+    "%@ is in progress until %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 正在上课，%2$@ 结束。"
+          }
+        }
+      }
+    },
+    "%@ is in progress until %@, in %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 正在上课，%2$@ 结束，地点是 %3$@。"
+          }
+        }
+      }
+    },
+    "Your next class is %@, %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一节课是 %1$@，%2$@。"
+          }
+        }
+      }
+    },
+    "Your next class is %@, %@, in %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一节课是 %1$@，%2$@，地点是 %3$@。"
+          }
+        }
+      }
+    },
+    "Day" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日期"
+          }
+        }
+      }
+    },
+    "Building" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建筑"
+          }
+        }
+      }
+    },
+    "Story" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新闻"
+          }
+        }
+      }
+    },
+    "Which building?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "哪栋楼？"
+          }
+        }
+      }
+    },
+    "Campus Events" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "校园活动"
+          }
+        }
+      }
+    },
+    "Tells you which campus events are coming up." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "告诉你近期有哪些校园活动。"
+          }
+        }
+      }
+    },
+    "Campus events: ${day}" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "校园活动：${day}"
+          }
+        }
+      }
+    },
+    "Free Food on Campus" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "校园免费食物"
+          }
+        }
+      }
+    },
+    "Finds upcoming campus events with free food." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查找近期提供免费食物的校园活动。"
+          }
+        }
+      }
+    },
+    "Campus News" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "校园新闻"
+          }
+        }
+      }
+    },
+    "Reads the latest campus headlines." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "朗读最新的校园新闻标题。"
+          }
+        }
+      }
+    },
+    "Next Class" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一节课"
+          }
+        }
+      }
+    },
+    "Tells you when and where your next class is." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "告诉你下一节课的时间和地点。"
+          }
+        }
+      }
+    },
+    "Show Building on Campus Map" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在校园地图上显示建筑"
+          }
+        }
+      }
+    },
+    "Opens the campus map on a building." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开校园地图并显示一栋楼。"
+          }
+        }
+      }
+    },
+    "Show ${building} on the campus map" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在校园地图上显示${building}"
+          }
+        }
+      }
+    },
+    "Open Story" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开新闻"
+          }
+        }
+      }
+    },
+    "Find Building" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查找建筑"
+          }
+        }
+      }
+    },
+    "Siri" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siri"
+          }
+        }
+      }
+    },
+    "Try “What’s happening today in UMD Events” or “Where is my next class in UMD Events”. Siri answers from what’s saved on this iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以说“UMD 校园资讯今天有什么活动”或“UMD 校园资讯我下节课在哪”。Siri 根据保存在这部 iPhone 上的内容回答。"
+          }
+        }
+      }
+    },
+    "%@ final exam" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 期末考试"
+          }
+        }
+      }
+    },
+    "%@. Check Testudo for the room and any changes." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@。考场和变动请以 Testudo 为准。"
+          }
+        }
+      }
+    },
+    "3 days before" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提前 3 天"
+          }
+        }
+      }
+    },
+    "1 week before" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提前 1 周"
+          }
+        }
+      }
+    },
+    "Final Exams" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期末考试"
+          }
+        }
+      }
+    },
+    "Tells you when your final exams are." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "告诉你期末考试的时间。"
+          }
+        }
+      }
+    },
+    "Worked out from the Registrar’s timetable, for classes that have a final. You also get a reminder an hour before. Confirm the time and room in Testudo, which posts them about six weeks before the semester ends." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "根据学校注册办公室的考试表推算，仅适用于有期末考试的课程。考前 1 小时还会再提醒一次。请在 Testudo 确认时间和考场，学校会在学期结束前约六周公布。"
+          }
+        }
+      }
+    },
+    "Same time as %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与 %@ 时间冲突"
+          }
+        }
+      }
+    },
+    "You have more than three exams on one day. You can ask your instructors to move one." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你有一天的考试超过三场，可以联系老师申请调整其中一场。"
+          }
+        }
+      }
+    },
+    "Check Testudo for the exam time" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在 Testudo 查看考试时间"
+          }
+        }
+      }
+    },
+    "I don’t have exam times for your classes. Check Testudo." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有查到你这些课程的考试时间，请在 Testudo 查看。"
+          }
+        }
+      }
+    },
+    "Your next final is %@, %@. Check Testudo for the room and any changes." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一场期末考试是 %1$@，%2$@。考场和变动请以 Testudo 为准。"
           }
         }
       }

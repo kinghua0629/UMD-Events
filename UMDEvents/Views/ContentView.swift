@@ -108,6 +108,15 @@ struct ContentView: View {
             openFromNotification(id)
             environment.pendingArticleID = nil
         }
+        .onChange(of: environment.pendingBuildingID, initial: true) { _, id in
+            guard let id else { return }
+            showSettings = false
+            var path = NavigationPath()
+            path.append(CampusMapRoute(buildingID: id))
+            selection = .more
+            paths[.more] = path
+            environment.pendingBuildingID = nil
+        }
     }
 
     private func feed(_ tab: AppTab) -> some View {
@@ -116,7 +125,7 @@ struct ContentView: View {
                 .navigationDestination(for: String.self) { id in
                     ArticleDetailView(articleID: id)
                 }
-                .navigationDestination(for: CampusMapRoute.self) { CampusMapView(route: $0) }
+                .navigationDestination(for: CampusMapRoute.self) { CampusMapView(route: $0).id($0) }
         }
     }
 
@@ -133,7 +142,7 @@ struct ContentView: View {
             .navigationTitle("More")
             .toolbar { settingsButton }
             .navigationDestination(for: FeedCategory.self) { list(.category($0)) }
-            .navigationDestination(for: CampusMapRoute.self) { CampusMapView(route: $0) }
+            .navigationDestination(for: CampusMapRoute.self) { CampusMapView(route: $0).id($0) }
             .navigationDestination(for: String.self) { id in
                 ArticleDetailView(articleID: id)
             }

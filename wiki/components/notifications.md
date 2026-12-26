@@ -1,7 +1,7 @@
 ---
 type: component
 tags: [component, notifications]
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 # Notifications
 
@@ -20,3 +20,6 @@ updated: 2026-12-25
 
 ## Safety alerts
 New [[umd-alerts]] from the last 24 hours are posted one by one before the slow refresh steps, not in the digest. Settings has a separate switch, on by default.
+
+## Final exams
+See [[class-schedule]]. IDs are `reminder|exam|<term>|<course>|<seconds before>`. On the first launch none were pending when notifications were allowed; they were scheduled at the next sync (refresh or schedule change).

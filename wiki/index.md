@@ -20,7 +20,8 @@ Format: `[[page]]` — one-line summary.
 
 ## Components
 - [[event-planning]] — bookmarks, reminders, schedule matching, calendar drafts and widgets
-- [[class-schedule]] — section lookup on umd.io, term dates, busy time
+- [[class-schedule]] — section lookup on umd.io, term dates, busy time, final exams
+- [[siri]] — App Intents, spoken phrases, what Siri can answer
 - [[campus-map]] — building data, codes, matching event locations and classes
 - [[story-images]] — where photos come from, sizes, caching
 - [[refresh-pipeline]] — fetch → insert → prune → fill dates → summarize → notify
@@ -68,3 +69,5 @@ Format: `[[page]]` — one-line summary.
 - `raw/2026-12-25-schedule-games-alerts-request.md` — go-ahead for class schedule, games and alerts, with probes
 - `raw/2026-12-25-feed-images.md` — first request for pictures
 - `raw/2026-12-25-images-map-request.md` — story images and campus map, with building data probes
+- `raw/2026-12-26-feature-ideas-probe.md` — feature ideas request with data source probes
+- `raw/2026-12-26-siri-exams-request.md` — Siri and final exam reminder requests, with the exam rules

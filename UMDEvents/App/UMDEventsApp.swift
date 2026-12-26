@@ -31,6 +31,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        // Lets Siri learn the building names used in its phrases.
+        CampusShortcuts.updateAppShortcutParameters()
         return true
     }
 

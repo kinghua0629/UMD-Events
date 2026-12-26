@@ -32,6 +32,8 @@ final class CalendarAccess {
         let now = Date()
         let window = now.addingTimeInterval(-86400)..<now.addingTimeInterval(EventPlanning.horizon + 86400)
         var blocks = Schedule.classBlocks(classes, in: window)
+        blocks += FinalExam.all(for: classes).filter { window.contains($0.start) }
+            .map { Schedule.Block(start: $0.start, end: $0.end, title: $0.title, url: nil) }
         if hasCalendarAccess {
             let query = store.predicateForEvents(withStart: window.lowerBound, end: window.upperBound, calendars: nil)
             blocks += store.events(matching: query).compactMap(Self.block)

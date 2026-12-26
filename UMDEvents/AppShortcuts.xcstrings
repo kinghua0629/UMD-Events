@@ -1,0 +1,142 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "What's happening ${day} in ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "What's happening ${day} in ${applicationName}",
+              "Show events for ${day} in ${applicationName}",
+              "What's happening on campus in ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}${day}有什么活动",
+              "在${applicationName}查看${day}的活动",
+              "${applicationName}有什么活动"
+            ]
+          }
+        }
+      }
+    },
+    "Find free food in ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Find free food in ${applicationName}",
+              "Is there free food in ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}找免费食物",
+              "${applicationName}哪里有免费食物"
+            ]
+          }
+        }
+      }
+    },
+    "What's the news in ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "What's the news in ${applicationName}",
+              "Read campus news in ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}有什么新闻",
+              "在${applicationName}读新闻"
+            ]
+          }
+        }
+      }
+    },
+    "What's my next class in ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "What's my next class in ${applicationName}",
+              "Where is my next class in ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}看下一节课",
+              "${applicationName}我下节课在哪"
+            ]
+          }
+        }
+      }
+    },
+    "Show ${building} in ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Show ${building} in ${applicationName}",
+              "Where is ${building} in ${applicationName}",
+              "Find a building in ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}显示${building}",
+              "${applicationName}${building}在哪",
+              "在${applicationName}找教学楼"
+            ]
+          }
+        }
+      }
+    },
+    "When are my finals in ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "When are my finals in ${applicationName}",
+              "When is my next final in ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}看期末考试",
+              "${applicationName}我什么时候期末考试"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

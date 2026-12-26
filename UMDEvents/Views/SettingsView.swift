@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 
 struct SettingsView: View {
@@ -54,7 +55,15 @@ struct SettingsView: View {
                     NavigationLink("Class Schedule") { ClassScheduleView() }
                         .badge(settings.classes.count)
                 } footer: {
-                    Text("Add your classes to see which events fit between them.")
+                    Text("Add your classes to see which events fit between them and when your finals are.")
+                }
+
+                Section {
+                    ShortcutsLink()
+                } header: {
+                    Text("Siri")
+                } footer: {
+                    Text("Try “What’s happening today in UMD Events” or “Where is my next class in UMD Events”. Siri answers from what’s saved on this iPhone.")
                 }
 
                 Section {

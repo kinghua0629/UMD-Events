@@ -49,6 +49,8 @@ struct Schedule {
         let end: Date
         let title: String
         let url: URL?
+        /// Classes only, like "IRB 0324".
+        var place: String?
     }
 
     enum Status: Equatable {
